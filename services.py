@@ -3,6 +3,7 @@ from constants import (
     DEFAULT_FAIL_GRADE,
     ERR_INVALID_MARK,
     ERR_INVALID_NAME,
+    ERR_NOT_FOUND,
     GRADE_THRESHOLDS,
     MAX_MARK,
     MIN_MARK,
@@ -13,18 +14,7 @@ _next_id: int = 1
 
 
 def validate_student_data(name: Any, mark: Any) -> tuple[str, float]:
-    """Validate and sanitize student name and mark inputs.
-
-    Args:
-        name: Raw name input from the request.
-        mark: Raw mark input from the request.
-
-    Returns:
-        A tuple containing the cleaned name string and float mark.
-
-    Raises:
-        ValueError: If name is empty/non-string or mark is out of [0, 100].
-    """
+    """Validate and sanitize student name and mark inputs."""
     if not isinstance(name, str) or not name.strip():
         raise ValueError(ERR_INVALID_NAME)
 
@@ -38,17 +28,7 @@ def validate_student_data(name: Any, mark: Any) -> tuple[str, float]:
 
 
 def calculate_grade(mark: float) -> str:
-    """Compute the letter grade for a validated numeric mark.
-
-    Args:
-        mark: A numeric score between MIN_MARK and MAX_MARK.
-
-    Returns:
-        Letter grade ('A', 'B', 'C', 'D', or 'F').
-
-    Raises:
-        ValueError: If mark is outside the valid range or not a number.
-    """
+    """Compute the letter grade for a validated numeric mark."""
     if isinstance(mark, bool) or not isinstance(mark, (int, float)):
         raise ValueError(ERR_INVALID_MARK)
     if not (MIN_MARK <= float(mark) <= MAX_MARK):
@@ -58,6 +38,11 @@ def calculate_grade(mark: float) -> str:
         if mark >= threshold:
             return grade
     return DEFAULT_FAIL_GRADE
+
+
+def get_all_students() -> list[dict[str, Any]]:
+    """Return all stored student records."""
+    return _students_db
 
 
 def create_student(name: Any, mark: Any) -> dict[str, Any]:
@@ -74,3 +59,27 @@ def create_student(name: Any, mark: Any) -> dict[str, Any]:
     _students_db.append(record)
     _next_id += 1
     return record
+
+
+def update_student(student_id: int, name: Any, mark: Any) -> dict[str, Any]:
+    """Update an existing student record by ID."""
+    clean_name, clean_mark = validate_student_data(name, mark)
+
+    for student in _students_db:
+        if student["id"] == student_id:
+            student["name"] = clean_name
+            student["mark"] = clean_mark
+            student["grade"] = calculate_grade(clean_mark)
+            return student
+
+    raise KeyError(ERR_NOT_FOUND)
+
+
+def delete_student(student_id: int) -> bool:
+    """Delete a student record by ID."""
+    for index, student in enumerate(_students_db):
+        if student["id"] == student_id:
+            _students_db.pop(index)
+            return True
+
+    raise KeyError(ERR_NOT_FOUND)

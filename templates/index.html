@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Student Management System</title>
+    <style>
+        body { font-family: Arial, sans-serif; max-width: 720px; margin: 40px auto; padding: 0 15px; }
+        form { display: flex; gap: 10px; margin-bottom: 20px; }
+        input, button { padding: 8px 12px; font-size: 14px; }
+        table { width: 100%; border-collapse: collapse; margin-top: 10px; }
+        th, td { border: 1px solid #ccc; padding: 10px; text-align: left; }
+        th { background-color: #f4f4f4; }
+        .error { color: #b00020; font-weight: bold; margin-bottom: 10px; }
+    </style>
+</head>
+<body>
+    <h2>Student Management System</h2>
+    <div id="errorBox" class="error"></div>
+
+    <form id="studentForm">
+        <input type="text" id="name" placeholder="Student Name" required>
+        <input type="number" id="mark" placeholder="Mark (0-100)" step="0.1" required>
+        <button type="submit">Add Student</button>
+    </form>
+
+    <table>
+        <thead>
+            <tr>
+                <th>ID</th>
+                <th>Name</th>
+                <th>Mark</th>
+                <th>Grade</th>
+                <th>Actions</th>
+            </tr>
+        </thead>
+        <tbody id="studentTable"></tbody>
+    </table>
+
+    <script>
+        async function loadStudents() {
+            const res = await fetch('/students');
+            const students = await res.json();
+            const tbody = document.getElementById('studentTable');
+            tbody.innerHTML = '';
+
+            students.forEach(s => {
+                tbody.innerHTML += `
+                    <tr>
+                        <td>${s.id}</td>
+                        <td>${s.name}</td>
+                        <td>${s.mark}</td>
+                        <td>${s.grade}</td>
+                        <td>
+                            <button onclick="updateStudent(${s.id}, '${s.name}', ${s.mark})">Edit</button>
+                            <button onclick="deleteStudent(${s.id})">Delete</button>
+                        </td>
+                    </tr>
+                `;
+            });
+        }
+
+        document.getElementById('studentForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            document.getElementById('errorBox').innerText = '';
+            const name = document.getElementById('name').value;
+            const mark = parseFloat(document.getElementById('mark').value);
+
+            const res = await fetch('/students', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ name, mark })
+            });
+
+            if (!res.ok) {
+                const err = await res.json();
+                document.getElementById('errorBox').innerText = err.error;
+                return;
+            }
+            document.getElementById('studentForm').reset();
+            loadStudents();
+        });
+
+        async function updateStudent(id, currentName, currentMark) {
+            const newName = prompt("Enter updated name:", currentName);
+            if (newName === null) return;
+            const newMark = parseFloat(prompt("Enter updated mark (0-100):", currentMark));
+
+            const res = await fetch(`/students/${id}`, {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ name: newName, mark: newMark })
+            });
+
+            if (!res.ok) {
+                const err = await res.json();
+                alert(err.error);
+            }
+            loadStudents();
+        }
+
+        async function deleteStudent(id) {
+            await fetch(`/students/${id}`, { method: 'DELETE' });
+            loadStudents();
+        }
+
+        loadStudents();
+    </script>
+</body>
+</html>
