@@ -4,7 +4,7 @@ MIN_MARK: float = 0.0
 MAX_MARK: float = 100.0 
 
 GRADE_THRESHOLDS: dict[str, float] = {
-    "A": 95.0,
+    "A": 85.0,
     "B": 70.0,
     "C": 55.0,
     "D": 50.0,
