@@ -1,35 +1,21 @@
-from flask import Flask, request, jsonify
+
+
+from flask import Flask, Response, jsonify, request
+from constants import ERR_INVALID_PAYLOAD
+from services import create_student
 
 app = Flask(__name__)
-data = []
 
-# ISSUE 1: Business logic & validation tightly coupled inside the HTTP route handler
-# ISSUE 2: Magic numbers (0, 100, 85, 70, 50) and inconsistent naming (addStud, m, st)
-@app.route('/students', methods=['POST'])
-def addStud():
-    body = request.get_json()
-    if not body or 'name' not in body or 'mark' not in body:
-        return jsonify({"err": "Invalid input"}), 400
-    
-    m = body['mark']
-    if type(m) not in [int, float] or m < 0 or m > 100:
-        return jsonify({"err": "Invalid mark"}), 400
 
-    # Inline grade calculation with hardcoded thresholds
-    if m >= 85:
-        g = 'A'
-    elif m >= 70:
-        g = 'B'
-    elif m >= 50:
-        g = 'C'
-    else:
-        g = 'F'
+@app.route("/students", methods=["POST"])
+def add_student() -> tuple[Response, int]:
+    """Handle POST requests to create a new student record."""
+    payload = request.get_json(silent=True)
+    if not payload or "name" not in payload or "mark" not in payload:
+        return jsonify({"error": ERR_INVALID_PAYLOAD}), 400
 
-    st = {
-        "id": len(data) + 1,
-        "name": body['name'].strip(),
-        "mark": m,
-        "grade": g
-    }
-    data.append(st)
-    return jsonify(st), 201
+    try:
+        student = create_student(payload["name"], payload["mark"])
+        return jsonify(student), 201
+    except ValueError as exc:
+        return jsonify({"error": str(exc)}), 400
